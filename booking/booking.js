@@ -15,11 +15,14 @@
       else if (k === 'value') el.value = v;
       else el.setAttribute(k, v === true ? '' : v);
     });
-    for (var i = 2; i < arguments.length; i++) {
-      var c = arguments[i];
-      if (c === null || c === undefined || c === false) continue;
-      el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
-    }
+    (function add(list) {
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        if (c === null || c === undefined || c === false) continue;
+        if (Array.isArray(c)) add(c);
+        else el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+      }
+    })(Array.prototype.slice.call(arguments, 2));
     return el;
   }
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -311,7 +314,8 @@
           S._returned = true; return handleReturn(qp.get('status'), qp.get('booking'));
         }
         return loadMonth(S.months[0]).then(function () { render(); });
-      }).catch(function () {
+      }).catch(function (err) {
+        if (window.console) console.error('BlackFin booking failed to start', err);
         root.replaceChildren(h('div', { class: 'bfb' }, h('div', { class: 'bfb-msg', text: 'The booking system is unavailable right now. Please call or email us to reserve.' })));
       });
     }
