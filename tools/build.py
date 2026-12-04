@@ -96,14 +96,14 @@ def patch_about(s):
     set_text(p, p.get_text().replace('breaches, rolls, and launches', 'breaches, and launches'))
     assert 'rolls' not in s.main.get_text()
     h2 = find_text(s.main, 'Seabreacher X.', ('h2',))
-    set_text(h2, 'The Seabreacher.')  # model designation removed (staged edit removed "Seabreacher Y.")
+    set_text(h2, 'Seabreacher Y.')  # approved staged heading
     # stat grid: remove LENGTH and ENGINE, mark WEIGHT as a placeholder
     labels = {}
     for sp in s.main.find_all('span'):
         t = sp.get_text(strip=True)
         if t in ('Length', 'Weight', 'Engine'):
             labels[t] = sp.find_parent('div')
-    labels['Length'].decompose(); labels['Engine'].decompose()
+    set_text(labels['Length'].find_all('span')[1], '16 ft'); set_text(labels['Engine'].find_all('span')[1], '300 HP Rotax')
     wd = labels['Weight']
     vals = wd.find_all('span')
     set_text(vals[1], 'TBD')
