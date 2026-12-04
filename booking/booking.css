@@ -1,6 +1,6 @@
 /* BlackFin booking widget. Uses the BlackFin site palette (navy + cyan) and fonts (Barlow Condensed / Inter).
    Works inside the static site (/reserve) or standalone in an iframe. All selectors are namespaced .bfb */
-.bfb {
+.bfb, .bfb-standalone {
   --bfb-bg: 240 20% 5%; --bfb-fg: 0 0% 96%; --bfb-card: 211 53% 11%; --bfb-muted: 221 39% 11%;
   --bfb-muted-fg: 210 15% 78%; --bfb-primary: 190 100% 42%; --bfb-primary-fg: 0 0% 100%;
   --bfb-border: 211 34% 18%; --bfb-danger: 0 84% 60%; --bfb-ok: 160 84% 39%; --bfb-warn: 38 92% 50%;

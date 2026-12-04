@@ -287,7 +287,7 @@
               h('p', { class: 'big', text: b.level + ' ride · ' + b.riderFirstName }),
               h('p', { class: 'big', text: b.date + ' at ' + b.time }),
               h('p', { text: 'Paid ' + b.amount + '. ' + S.cfg.location }),
-              h('p', { text: 'Reference ' + b.id.slice(0, 8).toUpperCase() + '. We emailed you the details when email is enabled, and your driver has been notified.' }),
+              h('p', { text: 'Reference ' + b.id.slice(0, 8).toUpperCase() + '. Keep this for your records.' }),
               h('p', { text: 'Please arrive 15 minutes early and bring warm layers.' }),
               h('p', { class: 'bfb-fine', text: 'Questions? ' + S.cfg.supportEmail + ' · ' + S.cfg.supportPhone })));
             return;
