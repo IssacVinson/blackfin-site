@@ -1,6 +1,6 @@
 # BlackFin Alaska: static site duplicate (PREVIEW)
 
-A coded, self-hosted duplicate of https://blackfinalaska.com (a GoDaddy Airo site), with Tuesday-to-Friday staged edits and the custom booking system built in.
+A coded, self-hosted duplicate of https://blackfinalaska.com (a GoDaddy Airo site), with the staged (unpublished) edits from Dec 4, 2026 and the custom booking system built in.
 **This is a preview copy. It is not connected to the domain, DNS or GoDaddy, and is marked `noindex`.**
 
 Preview URL: https://issacvinson.github.io/blackfin-site/
