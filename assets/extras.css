@@ -13,3 +13,11 @@ html.js [data-reveal].in { opacity: 1; transform: none; }
 [data-mobile-menu]:not([hidden]) { display: flex !important; }
 @media (min-width: 768px) { [data-mobile-menu] { display: none !important; } }
 [data-todo] { }
+
+/* About stats grid: five cells after Weight was removed (2-col + last span on small, 3+2 centered at lg). */
+@media(min-width:1024px){
+  .lg\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .lg\:col-start-2{grid-column-start:2}
+  .lg\:items-start{align-items:flex-start}
+  .lg\:text-left{text-align:left}
+}

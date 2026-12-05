@@ -3,7 +3,7 @@
 plus the staged edits listed in PATCHES below. Usage:  python3 tools/build.py [--base /blackfin-site]
 Output goes to the repo root (index.html, experience/index.html, about/index.html, reserve/index.html, assets/site.css)."""
 import argparse, copy, os, re, sys
-from bs4 import BeautifulSoup, NavigableString, Comment
+from bs4 import BeautifulSoup, NavigableString
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser()
@@ -97,20 +97,30 @@ def patch_about(s):
     assert 'rolls' not in s.main.get_text()
     h2 = find_text(s.main, 'Seabreacher X.', ('h2',))
     set_text(h2, 'Seabreacher Y.')  # approved staged heading
-    # stat grid: remove LENGTH and ENGINE, mark WEIGHT as a placeholder
+    # Stats: Length 16 ft, Engine 300 HP Rotax; remove Weight (Issac: irrelevant).
+    # Rebalance the remaining five: 2-col on small screens (last cell spans and is centered),
+    # 3+2 centered on lg (1280).
     labels = {}
     for sp in s.main.find_all('span'):
         t = sp.get_text(strip=True)
-        if t in ('Length', 'Weight', 'Engine'):
+        if t in ('Length', 'Weight', 'Engine', 'Top Speed', 'Dive Depth', 'Air Launch'):
             labels[t] = sp.find_parent('div')
-    set_text(labels['Length'].find_all('span')[1], '16 ft'); set_text(labels['Engine'].find_all('span')[1], '300 HP Rotax')
-    wd = labels['Weight']
-    vals = wd.find_all('span')
-    set_text(vals[1], 'TBD')
-    wd['data-todo'] = 'WEIGHT: confirm the real machine weight with Tony. Placeholder only, do not invent.'
-    wd.append(frag('<span class="text-xs text-primary uppercase tracking-widest" style="margin-top:2px">Placeholder: weight to be confirmed</span>'))
-    wd.insert(0, Comment(' TODO: WEIGHT stat is a placeholder. The live site wrongly showed "55 mph" here. Fill in the real weight. '))
-    # keep two-column grid: 4 stats remain
+    set_text(labels['Length'].find_all('span')[1], '16 ft')
+    set_text(labels['Engine'].find_all('span')[1], '300 HP Rotax')
+    grid = labels['Weight'].parent
+    labels['Weight'].decompose()
+    cls = [c for c in (grid.get('class') or []) if c != 'grid-cols-2']
+    grid['class'] = cls + ['grid-cols-2', 'lg:grid-cols-6']
+    cells = [c for c in grid.find_all('div', recursive=False)]
+    assert len(cells) == 5, len(cells)
+    for c in cells:
+        extra = [x for x in ('lg:col-span-2',) if x not in (c.get('class') or [])]
+        c['class'] = (c.get('class') or []) + extra
+    d = labels['Dive Depth']
+    if 'lg:col-start-2' not in (d.get('class') or []):
+        d['class'] = (d.get('class') or []) + ['lg:col-start-2']
+    last = labels['Air Launch']
+    last['class'] = (last.get('class') or []) + ['col-span-2', 'items-center', 'text-center', 'lg:items-start', 'lg:text-left']
 
 PAY_HTML = '''<div class="border border-border rounded-lg p-6 flex flex-col gap-4" id="payment-options">
   <h3 class="font-heading text-lg font-bold text-foreground uppercase tracking-wide">Payment Options</h3>

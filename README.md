@@ -23,7 +23,7 @@ Edit `tools/build.py` for content changes. Config values are at the top: `FACEBO
 ## Staged edits included (not on the live site yet)
 - Home hero subtext: "$350 for an exhilarating 20-minute experience you'll never forget."
 - Experience: "Choose Your Level" (Mild, Moderate, Extreme) after the ride phases; "The footage speaks for itself." removed.
-- About: "rolls" removed; the "Seabreacher X." heading is now "The Seabreacher."; LENGTH and ENGINE stats removed; WEIGHT is a marked placeholder (TBD).
+- About: "rolls" removed; heading is "Seabreacher Y."; Length 16 FT, Engine 300 HP Rotax, Top Speed 55+ MPH; Weight stat removed (irrelevant).
 - Reserve: Payment Options card (Venmo), booking system in place of the inquiry form.
 - Footer Facebook icon wired to `FACEBOOK_URL` once known.
 
