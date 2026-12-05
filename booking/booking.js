@@ -38,7 +38,7 @@
     var S = {
       cfg: null, level: '', month: null, months: [], avail: {}, day: '', slot: null, slotLabel: '',
       f: { customerName: '', customerEmail: '', customerPhone: '', riderName: '', riderAge: '', guardianName: '', signature: '', waiverAccepted: false, website: '' },
-      errors: {}, busy: false, message: '', sameAsRider: false,
+      errors: {}, busy: false, message: '', sameAsRider: false, paymentMethod: '',
     };
 
     function call(path, init) {
@@ -52,8 +52,11 @@
       try { parent.postMessage({ type: 'blackfin-booking-height', height: document.documentElement.scrollHeight }, '*'); } catch (e) { /* ignore */ }
     }
 
-    function isMinor() { var a = parseInt(S.f.riderAge, 10); return !isNaN(a) && a < S.cfg.adultAge; }
-    function ageKnown() { return S.f.riderAge !== '' && !isNaN(parseInt(S.f.riderAge, 10)); }
+    function riderAgeNum() { return parseInt(S.f.riderAge, 10); }
+    function ageKnown() { var a = riderAgeNum(); return S.f.riderAge !== '' && !isNaN(a); }
+    function isTooYoung() { return ageKnown() && riderAgeNum() < (S.cfg.minRiderAge || 9); }
+    function isMinor() { return ageKnown() && !isTooYoung() && riderAgeNum() < S.cfg.adultAge; }
+    function ageRule() { return 'Riders must be at least ' + (S.cfg.minRiderAge || 9) + ' years old; riders under 18 need a parent or guardian to sign the waiver.'; }
 
     /* ---------- month list ---------- */
     function buildMonths(cfg) {
@@ -164,22 +167,26 @@
         sameBox,
         h('div', { class: 'bfb-row' },
           field('Rider full name', 'bf-rider', textInput('riderName', 'bf-rider', 'text'), 'riderName'),
-          field('Rider age', 'bf-age', textInput('riderAge', 'bf-age', 'number', { live: true, inputmode: 'numeric', min: 0, max: 110 }), 'riderAge')),
+          field('Rider age', 'bf-age', textInput('riderAge', 'bf-age', 'number', { live: true, inputmode: 'numeric', min: S.cfg.minRiderAge || 9, max: 110 }), 'riderAge')),
+        h('p', { class: 'bfb-hint', text: ageRule() }),
+        isTooYoung() ? h('p', { class: 'err', text: 'Riders must be at least ' + S.cfg.minRiderAge + ' years old. We cannot book this ride.' }) : null,
       ]);
     }
 
     function waiverStep() {
       var w = S.cfg.waiver, minor = isMinor();
       var box = [
-        h('div', { class: 'bfb-draft', text: w.status + '. Waiver ' + w.version + '. This is a test-only draft pending legal review.' }),
+        h('p', { class: 'bfb-fine', text: w.status + ' Waiver ' + w.version + '.' }),
         h('div', { class: 'bfb-waiver', tabindex: '0', role: 'region', 'aria-label': 'Liability waiver text', text: w.body }),
       ];
       if (!ageKnown()) {
-        box.push(h('p', { class: 'bfb-hint', text: 'Enter the rider’s age above. Adult riders sign their own waiver. For riders under 18, a parent or guardian signs.' }));
+        box.push(h('p', { class: 'bfb-hint', text: ageRule() + ' Enter the rider’s age above to continue.' }));
+      } else if (isTooYoung()) {
+        box.push(h('p', { class: 'err', text: 'Riders must be at least ' + S.cfg.minRiderAge + ' years old. We cannot book this ride.' }));
       } else {
-        box.push(h('p', { class: 'bfb-sub', text: minor ? 'Parent / guardian signature (rider is under 18)' : 'Rider signature (adult)' }));
+        box.push(h('p', { class: 'bfb-sub', text: minor ? 'Parent / guardian consent signature (rider is 9 to 17)' : 'Rider signature (adult, 18 or older)' }));
         if (minor) box.push(field('Parent or guardian full name', 'bf-guardian', textInput('guardianName', 'bf-guardian', 'text', { ac: 'off' }), 'guardianName'));
-        box.push(field(minor ? 'Type guardian name again as signature' : 'Type your full name as your signature', 'bf-sig', textInput('signature', 'bf-sig', 'text'), 'signature'));
+        box.push(field(minor ? 'Type the guardian name again as signature' : 'Type your full name as your signature', 'bf-sig', textInput('signature', 'bf-sig', 'text'), 'signature'));
         box.push(h('label', { class: 'bfb-check' }, h('input', { type: 'checkbox', checked: S.f.waiverAccepted ? true : false, 'aria-invalid': S.errors.waiverAccepted ? 'true' : false, onchange: function (e) { S.f.waiverAccepted = e.target.checked; } }),
           h('span', { text: minor ? w.guardianAttestation : w.adultAttestation })));
         if (S.errors.waiverAccepted) box.push(h('p', { class: 'err', text: S.errors.waiverAccepted }));
@@ -196,16 +203,34 @@
         h('dt', { text: 'Where' }), h('dd', { text: S.cfg.location }),
         h('dt', { text: 'Total (' + S.cfg.rideMinutes + ' min, 1 passenger)' }), h('dd', { class: 'bfb-total', text: S.cfg.price }));
       var mode = S.cfg.paymentsMode;
-      var btnText = S.busy ? 'Reserving your time…' : (mode === 'mock' ? 'Continue to test payment' : 'Continue to secure card payment');
-      var blocked = mode === 'unconfigured' || mode === 'blocked';
-      var parts = [dl,
+      var cardBlocked = mode === 'unconfigured' || mode === 'blocked';
+      var venmo = (S.cfg.venmo && S.cfg.venmo.handle) || '@BlackfinAlaska';
+      var choices = h('div', { class: 'bfb-pay', role: 'radiogroup', 'aria-label': 'Payment method' },
+        h('button', { type: 'button', class: 'bfb-pay-choice', role: 'radio', 'aria-checked': S.paymentMethod === 'card' ? 'true' : 'false',
+          disabled: cardBlocked ? true : false,
+          onclick: function () { S.paymentMethod = 'card'; render(); } },
+          h('span', { class: 't', text: 'Pay with Card' }),
+          h('span', { class: 'd', text: cardBlocked ? 'Card checkout is not set up yet.' : (mode === 'mock' ? 'Test card checkout (no real charge).' : 'Secure card checkout with Stripe.') })),
+        h('button', { type: 'button', class: 'bfb-pay-choice', role: 'radio', 'aria-checked': S.paymentMethod === 'venmo' ? 'true' : 'false',
+          onclick: function () { S.paymentMethod = 'venmo'; render(); } },
+          h('span', { class: 't', text: 'Pay with Venmo' }),
+          h('span', { class: 'd', text: 'Send ' + S.cfg.price + ' to ' + venmo + '. Your time is held for ' + ((S.cfg.venmo && S.cfg.venmo.holdHours) || 24) + ' hours while we confirm payment.' }))
+      );
+      var btnText = S.busy ? 'Reserving your time…' : (S.paymentMethod === 'venmo' ? 'Hold my time and show Venmo details' : (S.paymentMethod === 'card' ? (mode === 'mock' ? 'Continue to test payment' : 'Continue to secure card payment') : 'Choose a payment option'));
+      var blocked = isTooYoung() || !S.paymentMethod || (S.paymentMethod === 'card' && cardBlocked);
+      var parts = [dl, h('p', { class: 'bfb-sub', text: 'How would you like to pay?' }), choices,
+        S.errors.paymentMethod ? h('p', { class: 'err', text: S.errors.paymentMethod }) : null,
         h('div', { class: 'bfb-hp', 'aria-hidden': 'true' }, h('input', { type: 'text', tabindex: '-1', autocomplete: 'off', name: 'website', oninput: function (e) { S.f.website = e.target.value; } })),
         h('button', { type: 'submit', class: 'bfb-cta', disabled: S.busy || blocked ? true : false }, S.busy ? h('span', { class: 'bfb-spin' }) : null, btnText),
       ];
-      if (blocked) parts.push(h('div', { class: 'bfb-msg', text: 'Online payments are not set up yet. Please call ' + S.cfg.supportPhone + '.' }));
+      if (S.paymentMethod === 'card' && cardBlocked) parts.push(h('div', { class: 'bfb-msg', text: 'Card payments are not set up yet. You can pay by Venmo, or call ' + S.cfg.supportPhone + '.' }));
       if (S.message) parts.push(h('div', { class: 'bfb-msg', role: 'alert', text: S.message }));
-      parts.push(h('p', { class: 'bfb-fine', text: 'Your time is held for ' + 35 + ' minutes while you pay. ' + S.cfg.cancellationPolicy }));
-      parts.push(h('p', { class: 'bfb-fine', text: 'Card payments are processed by Stripe. BlackFin never sees your card number.' }));
+      if (S.paymentMethod === 'card') {
+        parts.push(h('p', { class: 'bfb-fine', text: 'Your time is held for about 35 minutes while you pay. Card payments are processed by Stripe. BlackFin never sees your card number.' }));
+      } else if (S.paymentMethod === 'venmo') {
+        parts.push(h('p', { class: 'bfb-fine', text: 'We will hold your time for ' + ((S.cfg.venmo && S.cfg.venmo.holdHours) || 24) + ' hours and show you the Venmo handle, the exact amount, and a booking reference to put in the Venmo note.' }));
+      }
+      parts.push(h('p', { class: 'bfb-fine', text: S.cfg.cancellationPolicy }));
       return step('05', 'Review & Pay', parts);
     }
 
@@ -234,6 +259,8 @@
       var pre = {};
       if (!S.level) pre.level = 'Choose a level.';
       if (!S.slot) pre.slotStart = 'Choose a date and time.';
+      if (isTooYoung()) pre.riderAge = 'Riders must be at least ' + S.cfg.minRiderAge + ' years old. We cannot book this ride.';
+      if (!S.paymentMethod) pre.paymentMethod = 'Choose Pay with Card or Pay with Venmo.';
       if (Object.keys(pre).length) { S.errors = pre; render(); focusFirstError(); return; }
       S.busy = true; render();
       var f = S.f;
@@ -241,9 +268,11 @@
         level: S.level, slotStart: S.slot, customerName: f.customerName, customerEmail: f.customerEmail, customerPhone: f.customerPhone,
         riderName: f.riderName, riderAge: f.riderAge, guardianName: f.guardianName, signature: f.signature,
         waiverAccepted: f.waiverAccepted === true, waiverVersion: S.cfg.waiver.version, website: f.website, returnUrl: returnUrl,
+        paymentMethod: S.paymentMethod,
       };
       call('/api/book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) {
         S.busy = false;
+        if (r.status === 200 && r.body.status === 'awaiting_venmo' && r.body.venmo) { showVenmo(r.body); return; }
         if (r.status === 200 && r.body.checkoutUrl) { redirect(r.body.checkoutUrl); return; }
         if (r.status === 400 && r.body.errors) { S.errors = r.body.errors; S.message = 'Please fix the highlighted fields.'; }
         else if (r.status === 409) { S.message = r.body.message || 'That time was just booked.'; S.avail = {}; S.slot = null; loadMonth(S.months[S.month]).then(function () { render(); }); return; }
@@ -269,6 +298,20 @@
     }
 
     /* ---------- return from checkout ---------- */
+    function showVenmo(info) {
+      var v = info.venmo;
+      var hours = (S.cfg.venmo && S.cfg.venmo.holdHours) || 24;
+      showResult(h('div', { class: 'bfb-result' },
+        h('h2', { text: 'Pay with Venmo' }),
+        h('p', { class: 'big', text: 'Send ' + info.amount + ' to ' + v.handle }),
+        h('p', { text: 'Put this exact note on the Venmo payment so we can match it to your ride:' }),
+        h('p', { class: 'big', text: v.note }),
+        h('p', { text: 'Your booking reference is ' + info.reference + '. We will hold this time for ' + hours + ' hours while we confirm the payment. Your driver will see the ride as Venmo pending until then.' }),
+        h('p', null, h('a', { class: 'bfb-cta', style: 'display:block;text-decoration:none;padding-top:16px', href: v.payUrl || v.url, target: '_blank', rel: 'noopener noreferrer', text: 'Open Venmo' })),
+        h('p', { class: 'bfb-fine' }, 'Or pay @BlackfinAlaska in the Venmo app: ', h('a', { href: v.url, target: '_blank', rel: 'noopener noreferrer', text: v.url })),
+        h('p', { class: 'bfb-fine', text: 'Questions? ' + S.cfg.supportEmail + ' · ' + S.cfg.supportPhone })
+      ));
+    }
     function showResult(inner) { root.replaceChildren(h('div', { class: 'bfb' }, inner)); reportHeight(); root.scrollIntoView && root.scrollIntoView({ block: 'start' }); }
     function handleReturn(status, id) {
       if (status === 'cancelled') {

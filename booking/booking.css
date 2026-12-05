@@ -103,3 +103,13 @@
   .bfb-level { display: grid; grid-template-columns: 56px 1fr; column-gap: 6px; align-items: center; padding: 14px; }
   .bfb-level .n { grid-row: 1 / 3; font-size: 40px; } .bfb-level .t { margin: 0; font-size: 22px; }
 }
+
+/* Payment method choice (Card vs Venmo) */
+.bfb-pay { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0 16px; }
+.bfb-pay-choice { text-align: left; cursor: pointer; background: hsl(var(--bfb-card)); border: 1px solid hsl(var(--bfb-border)); color: inherit; padding: 16px 18px; font: inherit; transition: border-color .2s, box-shadow .2s; }
+.bfb-pay-choice:hover:not(:disabled) { border-color: hsl(var(--bfb-primary) / .6); }
+.bfb-pay-choice[aria-checked="true"] { border-color: hsl(var(--bfb-primary)); box-shadow: 0 0 0 1px hsl(var(--bfb-primary)), 0 0 24px hsl(var(--bfb-primary) / .25); }
+.bfb-pay-choice:disabled { opacity: .5; cursor: not-allowed; }
+.bfb-pay-choice .t { font-family: var(--bfb-heading); font-weight: 700; font-size: 22px; text-transform: uppercase; display: block; margin-bottom: 4px; }
+.bfb-pay-choice .d { color: hsl(var(--bfb-muted-fg)); font-size: 14px; display: block; }
+@media (max-width: 720px) { .bfb-pay { grid-template-columns: 1fr; } }

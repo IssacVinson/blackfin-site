@@ -2,5 +2,5 @@
 window.BLACKFIN_SITE = {
   bookingApi: "https://blackfin-booking-preview.pages.dev",   // booking backend (Cloudflare). Change when Tony's production backend exists.
   countdownTarget: "2027-05-01T00:00:00",
-  // TODO(Issac): Facebook page URL for "Blackfin Alaska LLC" lives in tools/build.py (FACEBOOK_URL).
+  facebookUrl: "https://www.facebook.com/profile.php?id=61597231914480",
 };

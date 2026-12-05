@@ -12,7 +12,7 @@ args = ap.parse_args()
 BASE = args.base.rstrip('/')
 
 # ---------------- configuration ----------------
-FACEBOOK_URL = ''   # TODO(Issac): URL of the "Blackfin Alaska LLC" Facebook page. While empty the footer icon is inert, like the live site.
+FACEBOOK_URL = 'https://www.facebook.com/profile.php?id=61597231914480'  # Blackfin Alaska LLC
 INSTAGRAM_URL = ''  # live site links to "#"
 VENMO_URL = 'https://venmo.com/u/BlackfinAlaska'
 BOOKING_API = os.environ.get('BOOKING_API', 'https://blackfin-booking-preview.pages.dev')
@@ -67,7 +67,7 @@ LEVELS_HTML = '''
     %s
   </div>
   <div class="" style="opacity:0;transform:translateY(32px)">
-    <p class="text-muted-foreground text-lg leading-relaxed mt-10 max-w-2xl">Tell your pilot which level you want. Every ride is $350 for 20 minutes.</p>
+    <p class="text-muted-foreground text-lg leading-relaxed mt-10 max-w-2xl">Tell your pilot which level you want. Every ride is $350 for 20 minutes. Riders must be at least 9 years old; riders under 18 need a parent or guardian to sign the waiver. All three levels are open to every rider aged 9 or older.</p>
   </div>
 </section>
 '''
@@ -124,7 +124,7 @@ def patch_about(s):
 
 PAY_HTML = '''<div class="border border-border rounded-lg p-6 flex flex-col gap-4" id="payment-options">
   <h3 class="font-heading text-lg font-bold text-foreground uppercase tracking-wide">Payment Options</h3>
-  <p class="text-muted-foreground leading-relaxed">Rides are $350 per passenger. Book a time below and pay by card at secure checkout. You can also pay by Venmo (@BlackfinAlaska).</p>
+  <p class="text-muted-foreground leading-relaxed">Rides are $350 per passenger. Book a time below and pay by card or by Venmo (@BlackfinAlaska).</p>
   <a href="%s" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-3 px-6 py-3 bg-primary text-primary-foreground font-semibold text-sm tracking-widest uppercase transition-all duration-300 hover:bg-foreground hover:shadow-[0_0_30px_hsl(var(--primary)/0.6)] w-fit">Pay with Venmo</a>
 </div>'''
 
@@ -133,7 +133,7 @@ def patch_reserve(s):
     h2 = find_text(sec, 'Get On The List', ('h2',))
     set_text(h2, 'Book Your Ride')
     intro = h2.find_next('p')
-    set_text(intro, "20-minute rides are $350 per passenger. Choose your level, pick an open time, sign the waiver and pay by card to lock in your ride. Rides begin when we open in May 2027.")
+    set_text(intro, "20-minute rides are $350 per passenger. Choose your level, pick an open time, sign the waiver and pay by card or Venmo to lock in your ride. Riders must be at least 9 years old; riders under 18 need a parent or guardian to sign the waiver. Rides begin when we open in May 2027.")
     grid = sec.find('div', class_='grid')
     right = grid.find('div', class_='lg:col-span-3')
     for c in list(right.children): c.extract()          # remove the inquiry form (it posted to GoDaddy's backend)
@@ -250,7 +250,7 @@ open(os.path.join(ROOT, 'assets/config.js'), 'w').write(f'''// Runtime config fo
 window.BLACKFIN_SITE = {{
   bookingApi: "{BOOKING_API}",   // booking backend (Cloudflare). Change when Tony's production backend exists.
   countdownTarget: "2027-05-01T00:00:00",
-  // TODO(Issac): Facebook page URL for "Blackfin Alaska LLC" lives in tools/build.py (FACEBOOK_URL).
+  facebookUrl: "https://www.facebook.com/profile.php?id=61597231914480",
 }};
 ''')
 

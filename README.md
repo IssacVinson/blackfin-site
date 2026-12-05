@@ -24,8 +24,8 @@ Edit `tools/build.py` for content changes. Config values are at the top: `FACEBO
 - Home hero subtext: "$350 for an exhilarating 20-minute experience you'll never forget."
 - Experience: "Choose Your Level" (Mild, Moderate, Extreme) after the ride phases; "The footage speaks for itself." removed.
 - About: "rolls" removed; heading is "Seabreacher Y."; Length 16 FT, Engine 300 HP Rotax, Top Speed 55+ MPH; Weight stat removed (irrelevant).
-- Reserve: Payment Options card (Venmo), booking system in place of the inquiry form.
-- Footer Facebook icon wired to `FACEBOOK_URL` once known.
+- Reserve: Payment Options card (Venmo @BlackfinAlaska), booking system in place of the inquiry form; riders must be at least 9, with a parent/guardian waiver for under 18.
+- Footer Facebook icon links to the Blackfin Alaska LLC page.
 
 ## Known differences from live
 See the report in the parent task. The live site's footer `mailto:`/`tel:` links pointed at placeholders (`email@blackfinalaska.com`, `9070000000`); the duplicate fixes them.
