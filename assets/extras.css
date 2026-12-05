@@ -21,3 +21,8 @@ html.js [data-reveal].in { opacity: 1; transform: none; }
   .lg\:items-start{align-items:flex-start}
   .lg\:text-left{text-align:left}
 }
+
+@media(min-width:1024px){
+  .bf-stats{background-color:transparent}
+  .bf-stats>div{border:1px solid hsl(var(--border))}
+}

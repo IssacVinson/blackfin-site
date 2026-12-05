@@ -110,7 +110,7 @@ def patch_about(s):
     grid = labels['Weight'].parent
     labels['Weight'].decompose()
     cls = [c for c in (grid.get('class') or []) if c != 'grid-cols-2']
-    grid['class'] = cls + ['grid-cols-2', 'lg:grid-cols-6']
+    grid['class'] = cls + ['bf-stats', 'grid-cols-2', 'lg:grid-cols-6']
     cells = [c for c in grid.find_all('div', recursive=False)]
     assert len(cells) == 5, len(cells)
     for c in cells:
