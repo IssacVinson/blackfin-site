@@ -125,6 +125,7 @@ def patch_about(s):
 PAY_HTML = '''<div class="border border-border rounded-lg p-6 flex flex-col gap-4" id="payment-options">
   <h3 class="font-heading text-lg font-bold text-foreground uppercase tracking-wide">Payment Options</h3>
   <p class="text-muted-foreground leading-relaxed">Rides are $350 per passenger. Book a time below and pay by card or by Venmo (@BlackfinAlaska).</p>
+  <p class="text-muted-foreground leading-relaxed mt-4">If BlackFin cancels your ride for any reason, including weather or water conditions, you'll receive a full refund.</p>
   <a href="%s" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-3 px-6 py-3 bg-primary text-primary-foreground font-semibold text-sm tracking-widest uppercase transition-all duration-300 hover:bg-foreground hover:shadow-[0_0_30px_hsl(var(--primary)/0.6)] w-fit">Pay with Venmo</a>
 </div>'''
 
@@ -139,7 +140,13 @@ def patch_reserve(s):
     for c in list(right.children): c.extract()          # remove the inquiry form (it posted to GoDaddy's backend)
     right.append(frag(PAY_HTML % VENMO_URL))
     wrapper = grid.parent
+    faq = frag('''<div class="mt-16 max-w-2xl" id="faq">
+  <h2 class="font-heading text-2xl font-bold text-foreground uppercase tracking-wide mb-4">FAQ</h2>
+  <h3 class="font-heading text-lg font-bold text-foreground uppercase tracking-wide">Refunds</h3>
+  <p class="text-muted-foreground leading-relaxed mt-2">If BlackFin cancels your ride for any reason, including weather or water conditions, you\'ll receive a full refund.</p>
+</div>''')
     booking = frag('<div class="mt-16" id="book"><div id="bf-booking" data-booking-root></div></div>')
+    wrapper.append(faq)
     wrapper.append(booking)
 
 PATCHES = {'home': patch_home, 'experience': patch_experience, 'about': patch_about, 'reserve': patch_reserve}
