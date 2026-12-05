@@ -362,7 +362,15 @@
         if (qp.get('booking') && /^[0-9a-f]{32}$/.test(qp.get('booking')) && (qp.get('status') === 'success' || qp.get('status') === 'cancelled') && !S._returned) {
           S._returned = true; return handleReturn(qp.get('status'), qp.get('booking'));
         }
-        return loadMonth(S.months[0]).then(function () { render(); });
+        var pay = (qp.get('pay') || qp.get('payment') || '').toLowerCase();
+        if (pay === 'card' || pay === 'venmo') S.paymentMethod = pay;
+        return loadMonth(S.months[0]).then(function () {
+          render();
+          if (location.hash === '#book') {
+            var target = document.getElementById('book') || root;
+            if (target && target.scrollIntoView) target.scrollIntoView({ block: 'start' });
+          }
+        });
       }).catch(function (err) {
         if (window.console) console.error('BlackFin booking failed to start', err);
         root.replaceChildren(h('div', { class: 'bfb' }, h('div', { class: 'bfb-msg', text: 'The booking system is unavailable right now. Please call or email us to reserve.' })));
