@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Builds the static BlackFin site duplicate from tools/raw/*.html (captured from the live site on 2026-12-04)
-plus the staged edits listed in PATCHES below. Usage:  python3 tools/build.py [--base /blackfin-site]
-Output goes to the repo root (index.html, experience/index.html, about/index.html, reserve/index.html, assets/site.css)."""
+plus the staged edits listed in PATCHES below. Usage:  python3 tools/build.py
+Output goes to the repo root (index.html, experience/, about/, reserve/, cancel/, assets/site.css).
+Default --base is empty so the site can be served from https://www.blackfinalaska.com."""
 import argparse, copy, os, re, sys
 from bs4 import BeautifulSoup, NavigableString
 
@@ -16,6 +17,7 @@ FACEBOOK_URL = 'https://www.facebook.com/profile.php?id=61597231914480'  # Black
 INSTAGRAM_URL = ''  # live site links to "#"
 VENMO_URL = 'https://venmo.com/u/BlackfinAlaska'
 BOOKING_API = os.environ.get('BOOKING_API', 'https://blackfin-booking-preview.pages.dev')
+CANONICAL_ORIGIN = 'https://www.blackfinalaska.com'
 PAGES = {'home': '', 'experience': 'experience', 'about': 'about', 'reserve': 'reserve'}
 
 MEDIA = {
@@ -95,8 +97,16 @@ def patch_about(s):
     p = [x for x in s.main.find_all('p') if 'It dives, breaches, rolls, and launches' in x.get_text()][0]
     set_text(p, p.get_text().replace('breaches, rolls, and launches', 'breaches, and launches'))
     assert 'rolls' not in s.main.get_text()
-    h2 = find_text(s.main, 'Seabreacher X.', ('h2',))
-    set_text(h2, 'Seabreacher Y.')  # approved staged heading
+    h2 = None
+    for label in ('Seabreacher Y.', 'Seabreacher X.'):
+        try:
+            h2 = find_text(s.main, label, ('h2',))
+            break
+        except SystemExit:
+            h2 = None
+    if h2 is None:
+        raise SystemExit('Seabreacher heading not found')
+    set_text(h2, 'Seabreacher Y.')
     # Stats: Length 16 ft, Engine 300 HP Rotax; remove Weight (Issac: irrelevant).
     # Rebalance the remaining five: 2-col on small screens (last cell spans and is centered),
     # 3+2 centered on lg (1280).
@@ -125,7 +135,7 @@ def patch_about(s):
 PAY_HTML = '''<div class="border border-border rounded-lg p-6 flex flex-col gap-4" id="payment-options">
   <h3 class="font-heading text-lg font-bold text-foreground uppercase tracking-wide">Payment Options</h3>
   <p class="text-muted-foreground leading-relaxed">Rides are $350 per passenger. Book a time below and pay by card or by Venmo (@BlackfinAlaska).</p>
-  <p class="text-muted-foreground leading-relaxed mt-4">If BlackFin cancels your ride for any reason, including weather or water conditions, you'll receive a full refund.</p>
+  <p class="text-muted-foreground leading-relaxed mt-4">Cancel any time for a refund of your payment minus a $30 cancellation fee. If BlackFin cancels your ride for any reason, including weather or water conditions, you'll receive a full refund.</p>
   <a href="%s" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-3 px-6 py-3 bg-primary text-primary-foreground font-semibold text-sm tracking-widest uppercase transition-all duration-300 hover:bg-foreground hover:shadow-[0_0_30px_hsl(var(--primary)/0.6)] w-fit">Pay with Venmo</a>
 </div>'''
 
@@ -142,14 +152,68 @@ def patch_reserve(s):
     wrapper = grid.parent
     faq = frag('''<div class="mt-16 max-w-2xl" id="faq">
   <h2 class="font-heading text-2xl font-bold text-foreground uppercase tracking-wide mb-4">FAQ</h2>
-  <h3 class="font-heading text-lg font-bold text-foreground uppercase tracking-wide">Refunds</h3>
-  <p class="text-muted-foreground leading-relaxed mt-2">If BlackFin cancels your ride for any reason, including weather or water conditions, you\'ll receive a full refund.</p>
+  <h3 class="font-heading text-lg font-bold text-foreground uppercase tracking-wide">Cancellations and refunds</h3>
+  <p class="text-muted-foreground leading-relaxed mt-2">Cancel any time for a refund of your payment minus a $30 cancellation fee. If BlackFin cancels your ride for any reason, including weather or water conditions, you\'ll receive a full refund.</p>
 </div>''')
     booking = frag('<div class="mt-16" id="book"><div id="bf-booking" data-booking-root></div></div>')
     wrapper.append(faq)
     wrapper.append(booking)
 
 PATCHES = {'home': patch_home, 'experience': patch_experience, 'about': patch_about, 'reserve': patch_reserve}
+
+HOST_RE = re.compile(r'https?://(?:www\.)?(?:blackfinalaska|blackfinpetersburg)\.com(?::\d+)?')
+
+def page_canonical(name):
+    slug = PAGES[name]
+    return CANONICAL_ORIGIN + (f'/{slug}/' if slug else '/')
+
+def rewrite_host(text):
+    return HOST_RE.sub(CANONICAL_ORIGIN, text or '')
+
+def rewrite_public_urls(head, name):
+    canon = page_canonical(name)
+    for el in head.find_all('meta'):
+        content = el.get('content')
+        if not content:
+            continue
+        prop = el.get('property') or el.get('name') or ''
+        if prop in ('og:url', 'twitter:url'):
+            el['content'] = canon
+        else:
+            el['content'] = rewrite_host(content)
+    for script in head.find_all('script', attrs={'type': 'application/ld+json'}):
+        if script.string:
+            script.string = rewrite_host(script.string)
+    for link in list(head.find_all('link', rel='canonical')):
+        link.decompose()
+    head.append(frag(f'<link rel="canonical" href="{canon}">'))
+    if not head.find('meta', attrs={'property': 'og:image'}):
+        head.append(frag(f'<meta property="og:image" content="{CANONICAL_ORIGIN}/og-image.png">'))
+    if not head.find('meta', attrs={'name': 'twitter:image'}):
+        head.append(frag(f'<meta name="twitter:image" content="{CANONICAL_ORIGIN}/og-image.png">'))
+
+def write_cancel_page():
+    src = open(os.path.join(ROOT, 'tools/cancel.html'), encoding='utf-8').read()
+    src = src.replace('{{BASE}}', BASE).replace('{{CANONICAL}}', CANONICAL_ORIGIN)
+    d = os.path.join(ROOT, 'cancel')
+    os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(src)
+    # cancel.js is a static asset in assets/; copy from tools if needed
+    js_src = os.path.join(ROOT, 'tools/cancel.js')
+    js_dst = os.path.join(ROOT, 'assets/cancel.js')
+    open(js_dst, 'w', encoding='utf-8').write(open(js_src, encoding='utf-8').read())
+
+def write_domain_files():
+    open(os.path.join(ROOT, 'CNAME'), 'w', encoding='utf-8').write('www.blackfinalaska.com\n')
+    open(os.path.join(ROOT, 'robots.txt'), 'w', encoding='utf-8').write(
+        'User-agent: *\nAllow: /\n\nSitemap: ' + CANONICAL_ORIGIN + '/sitemap.xml\n'
+    )
+    slugs = ['', 'experience/', 'about/', 'reserve/', 'cancel/']
+    urls = ''.join(f'  <url><loc>{CANONICAL_ORIGIN}/{slug}</loc></url>\n' for slug in slugs)
+    open(os.path.join(ROOT, 'sitemap.xml'), 'w', encoding='utf-8').write(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + '</urlset>\n'
+    )
 
 # ---------------- shared transforms ----------------
 
@@ -159,21 +223,22 @@ def build_page(name):
     raw = soup_of(name)
     out = BeautifulSoup('<!doctype html><html lang="en"><head></head><body></body></html>', 'html.parser')
     head, body = out.head, out.body
-    # --- head: keep meta/og/twitter/title/canonical/ld+json verbatim
+    # --- head: copy meta/og/twitter/title/ld+json, then force the production canonical host
     for el in raw.head.find_all(['title', 'meta', 'link', 'script']):
         if el.name == 'meta' and (el.get('charset') or el.get('name') in ('viewport',)):
             head.append(copy.copy(el)); continue
         if el.name == 'meta' and el.get('name') == 'referrer': continue
+        if el.name == 'meta' and el.get('name') == 'robots': continue
         if el.name == 'meta':
             head.append(copy.copy(el)); continue
         if el.name == 'title':
             head.append(copy.copy(el)); continue
         if el.name == 'link' and el.get('rel') == ['canonical']:
-            head.append(copy.copy(el)); continue
+            continue
         if el.name == 'script' and el.get('type') == 'application/ld+json':
             head.append(copy.copy(el)); continue
-    head.append(frag('<meta name="robots" content="noindex, nofollow">'))  # preview copy must not be indexed
     pg = PAGES[name]
+    rewrite_public_urls(head, name)
     head.append(frag(f'<link rel="icon" type="image/png" href="{u("/img/logo-favicon-512.png")}">'))
     head.append(frag(f'<link rel="apple-touch-icon" href="{u("/img/apple-touch-icon.png")}">'))
     head.append(frag(f'<link rel="preload" as="image" href="{u("/img/logo-horizontal.png")}">'))
@@ -255,7 +320,7 @@ open(os.path.join(ROOT, 'assets/site.css'), 'w', encoding='utf-8').write(css)
 # runtime config (edit values here, not in the HTML)
 open(os.path.join(ROOT, 'assets/config.js'), 'w').write(f'''// Runtime config for the static site. Regenerated by tools/build.py.
 window.BLACKFIN_SITE = {{
-  bookingApi: "{BOOKING_API}",   // booking backend (Cloudflare). Change when Tony's production backend exists.
+  bookingApi: "{BOOKING_API}",   // booking backend (Cloudflare Pages). Switch to the production Worker when going fully live.
   countdownTarget: "2027-05-01T00:00:00",
   facebookUrl: "https://www.facebook.com/profile.php?id=61597231914480",
 }};
@@ -263,4 +328,6 @@ window.BLACKFIN_SITE = {{
 
 for n in PAGES:
     build_page(n)
-print('built', list(PAGES), 'base=', repr(BASE))
+write_cancel_page()
+write_domain_files()
+print('built', list(PAGES) + ['cancel'], 'base=', repr(BASE), 'canonical=', CANONICAL_ORIGIN)

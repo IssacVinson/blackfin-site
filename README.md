@@ -1,12 +1,11 @@
-# BlackFin Alaska: static site duplicate (PREVIEW)
+# BlackFin Alaska site
 
-A coded, self-hosted duplicate of https://blackfinalaska.com (a GoDaddy Airo site), with the staged (unpublished) edits from Dec 4, 2026 and the custom booking system built in.
-**This is a preview copy. It is not connected to the domain, DNS or GoDaddy, and is marked `noindex`.**
+The static site for https://www.blackfinalaska.com, with the custom booking system built in. GitHub Pages serves this repo at the custom domain `www.blackfinalaska.com` (apex should redirect once DNS is in place).
 
-Preview URL: https://issacvinson.github.io/blackfin-site/
+The old project-pages preview at https://issacvinson.github.io/blackfin-site/ may still resolve until DNS cuts over.
 
 ## What's here
-- `index.html`, `experience/`, `about/`, `reserve/`: the four live pages (generated, see below).
+- `index.html`, `experience/`, `about/`, `reserve/`, `cancel/`: the public pages (generated, see below).
 - `assets/site.css`: the live site's compiled stylesheet (Tailwind), with Google Fonts replaced by self-hosted files in `assets/fonts/`.
 - `assets/extras.css`, `assets/site.js`: small additions replacing the live site's React behaviour (reveal-on-scroll, sticky header, mobile menu, countdown).
 - `img/`, `media/`: every image and the hero video, downloaded from the live site; plus the chrome logo assets (`logo-horizontal.png`, `logo-favicon-512.png`, `new-logo.jpg`) and `og-image.png`.
@@ -15,16 +14,17 @@ Preview URL: https://issacvinson.github.io/blackfin-site/
 
 ## Rebuild
 ```
-python3 tools/build.py --base /blackfin-site   # GitHub Pages project URL
-python3 tools/build.py --base ""               # when serving from a domain root
+python3 tools/build.py            # production layout at the domain root (https://www.blackfinalaska.com)
+python3 tools/build.py --base /blackfin-site   # only if you need the old project-pages preview path
 ```
-Edit `tools/build.py` for content changes. Config values are at the top: `FACEBOOK_URL` (TODO), `VENMO_URL`, `BOOKING_API`.
+Edit `tools/build.py` for content changes. Config values are at the top: `FACEBOOK_URL`, `VENMO_URL`, `BOOKING_API`. Canonical host is `https://www.blackfinalaska.com`. The build writes `CNAME`, `robots.txt` and `sitemap.xml`.
 
 ## Staged edits included (not on the live site yet)
 - Home hero subtext: "$350 for an exhilarating 20-minute experience you'll never forget."
 - Experience: "Choose Your Level" (Mild, Moderate, Extreme) after the ride phases; "The footage speaks for itself." removed.
 - About: "rolls" removed; heading is "Seabreacher Y."; Length 16 FT, Engine 300 HP Rotax, Top Speed 55+ MPH; Weight stat removed (irrelevant).
-- Reserve: Payment Options card (Venmo @BlackfinAlaska), booking system in place of the inquiry form; riders must be at least 9, with a parent/guardian waiver for under 18.
+- Reserve: Payment Options card (Venmo @BlackfinAlaska), booking system in place of the inquiry form; riders must be at least 9, with a parent/guardian waiver for under 18. Cancellation policy: cancel any time for a refund of your payment minus a $30 cancellation fee; if BlackFin cancels, a full refund.
+- `/cancel/`: customer cancel page (magic link or booking reference + email).
 - Footer Facebook icon links to the Blackfin Alaska LLC page.
 
 ## Known differences from live

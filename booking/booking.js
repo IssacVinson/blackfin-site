@@ -309,8 +309,13 @@
         h('p', { text: 'Your booking reference is ' + info.reference + '. We will hold this time for ' + hours + ' hours while we confirm the payment. Your driver will see the ride as Venmo pending until then.' }),
         h('p', null, h('a', { class: 'bfb-cta', style: 'display:block;text-decoration:none;padding-top:16px', href: v.payUrl || v.url, target: '_blank', rel: 'noopener noreferrer', text: 'Open Venmo' })),
         h('p', { class: 'bfb-fine' }, 'Or pay @BlackfinAlaska in the Venmo app: ', h('a', { href: v.url, target: '_blank', rel: 'noopener noreferrer', text: v.url })),
-        h('p', { class: 'bfb-fine', text: 'Questions? ' + S.cfg.supportEmail + ' · ' + S.cfg.supportPhone })
+        h('p', { class: 'bfb-fine', text: 'Questions? ' + S.cfg.supportEmail + ' · ' + S.cfg.supportPhone }),
+        cancelNote(info.booking)
       ));
+    }
+    function cancelNote(b) {
+      if (!b || !b.cancelUrl) return null;
+      return h('p', { class: 'bfb-fine' }, h('a', { href: b.cancelUrl, text: 'Need to cancel? Cancel any time for a refund of your payment minus a $30 cancellation fee.' }));
     }
     function showResult(inner) { root.replaceChildren(h('div', { class: 'bfb' }, inner)); reportHeight(); root.scrollIntoView && root.scrollIntoView({ block: 'start' }); }
     function handleReturn(status, id) {
@@ -332,7 +337,8 @@
               h('p', { text: 'Paid ' + b.amount + '. ' + S.cfg.location }),
               h('p', { text: 'Reference ' + b.id.slice(0, 8).toUpperCase() + '. Keep this for your records.' }),
               h('p', { text: 'Please arrive 15 minutes early and bring warm layers.' }),
-              h('p', { class: 'bfb-fine', text: 'Questions? ' + S.cfg.supportEmail + ' · ' + S.cfg.supportPhone })));
+              h('p', { class: 'bfb-fine', text: 'Questions? ' + S.cfg.supportEmail + ' · ' + S.cfg.supportPhone }),
+              cancelNote(b)));
             return;
           }
           if (r.status === 200 && (b.status === 'held') && ++tries < 12) { setTimeout(poll, 1500); return; }
