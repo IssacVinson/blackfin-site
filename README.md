@@ -8,7 +8,7 @@ Preview URL: https://issacvinson.github.io/blackfin-site/
 ## What's here
 - `index.html`, `experience/`, `about/`, `reserve/`: the four live pages (generated, see below).
 - `assets/site.css`: the live site's compiled stylesheet (Tailwind), with Google Fonts replaced by self-hosted files in `assets/fonts/`.
-- `assets/extras.css`, `assets/site.js`: small additions replacing the live site's React behaviour (reveal-on-scroll, sticky header, mobile menu, countdown, cookie banner).
+- `assets/extras.css`, `assets/site.js`: small additions replacing the live site's React behaviour (reveal-on-scroll, sticky header, mobile menu, countdown).
 - `img/`, `media/`: every image and the hero video, downloaded from the live site; plus the chrome logo assets (`logo-horizontal.png`, `logo-favicon-512.png`, `new-logo.jpg`) and `og-image.png`.
 - `booking/`: the booking widget (copied from the `blackfin-booking` repo's `public/booking`). `/reserve/` mounts it natively.
 - `tools/raw/`: the HTML and CSS captured from the live site on 2026-12-04. `tools/build.py` turns them into the pages and applies the staged edits.

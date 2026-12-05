@@ -135,7 +135,6 @@ def patch_reserve(s):
 PATCHES = {'home': patch_home, 'experience': patch_experience, 'about': patch_about, 'reserve': patch_reserve}
 
 # ---------------- shared transforms ----------------
-COOKIE = '''<div aria-describedby="cookie-banner-description" aria-label="Cookie consent banner" aria-live="polite" class="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-gray-200 shadow-lg" id="cookie-banner" role="alertdialog" hidden><div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8"><div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"><div class="flex-1"><h3 class="text-sm font-semibold text-gray-900 mb-1">Cookie Consent</h3><p class="text-sm text-gray-600" id="cookie-banner-description">We serve cookies. We use tools, such as cookies, to enable essential services and functionality on our site and to collect data on how visitors interact with our site, products and services. By clicking Accept, you agree to our use of these tools for advertising, analytics and support.</p></div><div class="flex items-center gap-3 flex-shrink-0"><button data-cookie="decline" class="inline-flex items-center justify-center gap-2 text-sm font-medium transition-colors bg-secondary text-secondary-foreground hover:bg-secondary/80 h-9 rounded-[var(--radius-button)] px-3 whitespace-nowrap">Decline</button><button data-cookie="accept" class="inline-flex items-center justify-center gap-2 text-sm font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 rounded-[var(--radius-button)] px-3 whitespace-nowrap">Accept</button></div></div></div></div>'''
 
 MENU_ICON_X = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" data-icon-close hidden><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>'
 
@@ -217,7 +216,6 @@ def build_page(name):
         ''.join(f'<a href="{u(h)}" class="text-base font-medium tracking-widest uppercase text-muted-foreground hover:text-foreground transition-colors">{t}</a>' for t, h in links) + \
         f'<a href="{u("/reserve/")}" class="mt-2 px-5 py-3 text-sm font-semibold tracking-widest uppercase bg-primary text-primary-foreground text-center hover:bg-foreground transition-all duration-200">Reserve Your Ride</a></div>'
     header.append(frag(menu))
-    app.append(frag(COOKIE))
     body.append(app)
     body.append(frag(f'<script src="{u("/assets/config.js")}"></script>'))
     body.append(frag(f'<script src="{u("/assets/site.js")}" defer></script>'))

@@ -57,16 +57,6 @@
     })();
   }
 
-  /* cookie banner (preview has no analytics; remembers the choice like live) */
-  var cb = document.getElementById('cookie-banner');
-  try {
-    if (cb && !localStorage.getItem('c2_analytics_consent')) cb.removeAttribute('hidden');
-    if (cb) cb.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-cookie]'); if (!b) return;
-      localStorage.setItem('c2_analytics_consent', b.getAttribute('data-cookie')); cb.setAttribute('hidden', '');
-    });
-  } catch (e) { /* storage blocked */ }
-
   /* autoplay kick for the hero video */
   document.querySelectorAll('video').forEach(function (v) { v.muted = true; var p = v.play(); if (p && p.catch) p.catch(function () {}); });
 })();

@@ -6,7 +6,6 @@ with sync_playwright() as p:
     ctx=b.new_context(viewport={'width':1280,'height':900}); pg=ctx.new_page()
     logs=[]; pg.on('console',lambda m: logs.append(m.text) if m.type in('error','warning') else None); pg.on('pageerror',lambda e: logs.append('PAGEERR '+str(e)))
     pg.goto(URL, wait_until='load'); pg.wait_for_selector('.bfb-level')
-    pg.click('#cookie-banner [data-cookie=decline]')
     pg.screenshot(path='/workspace/blackfin/qa/dup-reserve-booking-initial-desktop.png', full_page=True)
     pg.click('.bfb-level:nth-child(2)')
     # first enabled day (go to next month if needed)
