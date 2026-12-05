@@ -17,7 +17,7 @@ The old project-pages preview at https://issacvinson.github.io/blackfin-site/ ma
 python3 tools/build.py            # production layout at the domain root (https://www.blackfinalaska.com)
 python3 tools/build.py --base /blackfin-site   # only if you need the old project-pages preview path
 ```
-Edit `tools/build.py` for content changes. Config values are at the top: `FACEBOOK_URL`, `VENMO_URL`, `BOOKING_API`. Canonical host is `https://www.blackfinalaska.com`. The build writes `CNAME`, `robots.txt` and `sitemap.xml`.
+Edit `tools/build.py` for content changes. Config values are at the top: `FACEBOOK_URL` (the public Facebook Page address; footer, JSON-LD sameAs, og:see_also, and `assets/config.js` all read this one constant), `VENMO_URL`, `BOOKING_API`. Canonical host is `https://www.blackfinalaska.com`. The build writes `CNAME`, `robots.txt` and `sitemap.xml`.
 
 ## Staged edits included (not on the live site yet)
 - Home hero subtext: "$350 for an exhilarating 20-minute experience you'll never forget."

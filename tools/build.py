@@ -3,7 +3,7 @@
 plus the staged edits listed in PATCHES below. Usage:  python3 tools/build.py
 Output goes to the repo root (index.html, experience/, about/, reserve/, cancel/, assets/site.css).
 Default --base is empty so the site can be served from https://www.blackfinalaska.com."""
-import argparse, copy, os, re, sys
+import argparse, copy, json, os, re, sys
 from bs4 import BeautifulSoup, NavigableString
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -13,7 +13,7 @@ args = ap.parse_args()
 BASE = args.base.rstrip('/')
 
 # ---------------- configuration ----------------
-FACEBOOK_URL = 'https://www.facebook.com/profile.php?id=61597231914480'  # Blackfin Alaska LLC
+FACEBOOK_URL = 'https://www.facebook.com/people/Blackfin-Alaska-LLC/61597231914480/'  # Public Facebook Page. Swap this one constant for footer, JSON-LD sameAs, config, and og:see_also.
 INSTAGRAM_URL = ''  # live site links to "#"
 VENMO_URL = 'https://venmo.com/u/BlackfinAlaska'
 BOOKING_API = os.environ.get('BOOKING_API', 'https://blackfin-booking-preview.pages.dev')
@@ -170,6 +170,68 @@ def page_canonical(name):
 def rewrite_host(text):
     return HOST_RE.sub(CANONICAL_ORIGIN, text or '')
 
+
+def attach_facebook_metadata(head):
+    """Point JSON-LD sameAs and og:see_also at FACEBOOK_URL (the public Page address)."""
+    if not FACEBOOK_URL:
+        return
+    added = False
+    for script in head.find_all('script', attrs={'type': 'application/ld+json'}):
+        if not script.string:
+            continue
+        try:
+            data = json.loads(script.string)
+        except Exception:
+            continue
+        changed = False
+
+        def add_sameas(node):
+            nonlocal changed, added
+            if not isinstance(node, dict):
+                return
+            typ = node.get('@type')
+            types = typ if isinstance(typ, list) else [typ]
+            if any(t in ('Organization', 'TouristAttraction', 'LocalBusiness') for t in types):
+                sa = node.get('sameAs')
+                if isinstance(sa, str):
+                    sa = [sa]
+                sa = [FACEBOOK_URL if 'facebook.com' in str(u) else u for u in (sa or [])]
+                if FACEBOOK_URL not in sa:
+                    sa.append(FACEBOOK_URL)
+                node['sameAs'] = sa
+                changed = True
+                added = True
+
+        def walk(obj):
+            if isinstance(obj, dict):
+                add_sameas(obj)
+                for v in obj.values():
+                    walk(v)
+            elif isinstance(obj, list):
+                for item in obj:
+                    walk(item)
+
+        walk(data)
+        if changed:
+            script.string = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
+    if not added:
+        org = {
+            '@context': 'https://schema.org',
+            '@type': 'Organization',
+            '@id': CANONICAL_ORIGIN + '/#organization',
+            'name': 'BlackFin',
+            'url': CANONICAL_ORIGIN + '/',
+            'sameAs': [FACEBOOK_URL],
+        }
+        head.append(frag('<script type="application/ld+json">' + json.dumps(org, ensure_ascii=False, separators=(',', ':')) + '</script>'))
+    if not head.find('meta', attrs={'property': 'og:see_also'}):
+        head.append(frag(f'<meta property="og:see_also" content="{FACEBOOK_URL}">'))
+    # rel=me is the HTML equivalent of sameAs for the Page URL
+    if not any((el.get('href') == FACEBOOK_URL) and el.get('rel') == ['me'] for el in head.find_all('link')):
+        me = frag(f'<link rel="me" href="{FACEBOOK_URL}">').find('link')
+        me['rel'] = ['me']
+        head.append(me)
+
 def rewrite_public_urls(head, name):
     canon = page_canonical(name)
     for el in head.find_all('meta'):
@@ -191,10 +253,11 @@ def rewrite_public_urls(head, name):
         head.append(frag(f'<meta property="og:image" content="{CANONICAL_ORIGIN}/og-image.png">'))
     if not head.find('meta', attrs={'name': 'twitter:image'}):
         head.append(frag(f'<meta name="twitter:image" content="{CANONICAL_ORIGIN}/og-image.png">'))
+    attach_facebook_metadata(head)
 
 def write_cancel_page():
     src = open(os.path.join(ROOT, 'tools/cancel.html'), encoding='utf-8').read()
-    src = src.replace('{{BASE}}', BASE).replace('{{CANONICAL}}', CANONICAL_ORIGIN)
+    src = src.replace('{{BASE}}', BASE).replace('{{CANONICAL}}', CANONICAL_ORIGIN).replace('{{FACEBOOK}}', FACEBOOK_URL)
     d = os.path.join(ROOT, 'cancel')
     os.makedirs(d, exist_ok=True)
     open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(src)
@@ -275,10 +338,12 @@ def build_page(name):
     for a in app.find_all('a'):
         if a.get('href') == 'mailto:email@blackfinalaska.com': a['href'] = 'mailto:info@blackfinalaska.com'
         if a.get('href') == 'tel:9070000000': a['href'] = 'tel:+19075180035'
-        if a.get('aria-label') == 'BlackFin on Facebook':
-            a['data-todo'] = 'Facebook page "Blackfin Alaska LLC": set FACEBOOK_URL in tools/build.py'
-            if FACEBOOK_URL:
-                a['href'] = FACEBOOK_URL; a['target'] = '_blank'; a['rel'] = 'noopener noreferrer'
+        if a.get('aria-label') == 'BlackFin on Facebook' and FACEBOOK_URL:
+            a['href'] = FACEBOOK_URL
+            a['target'] = '_blank'
+            a['rel'] = 'noopener noreferrer'
+            if a.has_attr('data-todo'):
+                del a['data-todo']
         if a.get('aria-label') == 'BlackFin on Instagram' and INSTAGRAM_URL:
             a['href'] = INSTAGRAM_URL; a['target'] = '_blank'; a['rel'] = 'noopener noreferrer'
     # countdown spans
@@ -322,12 +387,31 @@ open(os.path.join(ROOT, 'assets/config.js'), 'w').write(f'''// Runtime config fo
 window.BLACKFIN_SITE = {{
   bookingApi: "{BOOKING_API}",   // booking backend (Cloudflare Pages). Switch to the production Worker when going fully live.
   countdownTarget: "2027-05-01T00:00:00",
-  facebookUrl: "https://www.facebook.com/profile.php?id=61597231914480",
+  facebookUrl: "{FACEBOOK_URL}",
 }};
 ''')
+
+
+def assert_clean_output():
+    bad = []
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        dirnames[:] = [d for d in dirnames if d not in ('.git', 'node_modules', 'tools', 'site-src')]
+        for fn in filenames:
+            if not fn.endswith(('.html', '.js', '.xml', '.txt', '.md')):
+                continue
+            path = os.path.join(dirpath, fn)
+            # keep tools/ out; already skipped via dirnames, but README is ok
+            text = open(path, encoding='utf-8').read()
+            if '\u2014' in text or ('&' + 'mdash;') in text.lower() or ('&#' + '8212;') in text or ('&#x' + '2014;') in text.lower():
+                bad.append((path, 'em-dash'))
+            if 'facebook.com/profile.' + 'php' in text:
+                bad.append((path, 'old-facebook-profile-url'))
+    if bad:
+        raise SystemExit('build produced forbidden strings: ' + ', '.join(f'{p} ({w})' for p, w in bad))
 
 for n in PAGES:
     build_page(n)
 write_cancel_page()
 write_domain_files()
-print('built', list(PAGES) + ['cancel'], 'base=', repr(BASE), 'canonical=', CANONICAL_ORIGIN)
+assert_clean_output()
+print('built', list(PAGES) + ['cancel'], 'base=', repr(BASE), 'canonical=', CANONICAL_ORIGIN, 'facebook=', FACEBOOK_URL)

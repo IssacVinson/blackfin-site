@@ -2,5 +2,5 @@
 window.BLACKFIN_SITE = {
   bookingApi: "https://blackfin-booking-preview.pages.dev",   // booking backend (Cloudflare Pages). Switch to the production Worker when going fully live.
   countdownTarget: "2027-05-01T00:00:00",
-  facebookUrl: "https://www.facebook.com/profile.php?id=61597231914480",
+  facebookUrl: "https://www.facebook.com/people/Blackfin-Alaska-LLC/61597231914480/",
 };
