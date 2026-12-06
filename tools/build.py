@@ -57,6 +57,11 @@ def frag(html):
 def patch_home(s):
     p = find_text(s.main, "Alaska's Ultimate Adventure. 20 minutes. One passenger. One machine built like an orca. This is BlackFin.")
     set_text(p, "$350 for an exhilarating 20-minute experience you'll never forget.")
+    try:
+        cal = find_text(s.main, "Petersburg, Alaska. Be there.")
+        set_text(cal, "Petersburg, Alaska. Rides run 11 AM to 6 PM, Thursday through Sunday. Be there.")
+    except SystemExit:
+        pass
 
 LEVELS_HTML = '''
 <div class="w-full h-px bg-border"></div>
@@ -69,7 +74,7 @@ LEVELS_HTML = '''
     %s
   </div>
   <div class="" style="opacity:0;transform:translateY(32px)">
-    <p class="text-muted-foreground text-lg leading-relaxed mt-10 max-w-2xl">Tell your pilot which level you want. Every ride is $350 for 20 minutes. Riders must be at least 9 years old; riders under 18 need a parent or guardian to sign the waiver. All three levels are open to every rider aged 9 or older.</p>
+    <p class="text-muted-foreground text-lg leading-relaxed mt-10 max-w-2xl">Tell your pilot which level you want. Every ride is $350 for 20 minutes. Riders must be at least 9 years old; riders under 18 need a parent or guardian to sign the waiver. All three levels are open to every rider aged 9 or older. Rides run 11 AM to 6 PM, Thursday through Sunday, Alaska time, starting in May 2027.</p>
   </div>
 </section>
 '''
@@ -92,6 +97,10 @@ def patch_experience(s):
     prev = phases
     for el in [c for c in new.contents if getattr(c, 'name', None)]:
         prev.insert_after(el); prev = el
+    for para in s.main.find_all('p'):
+        if para.get_text().strip() == 'Opening May 2027. Inquire now to secure your spot.':
+            set_text(para, 'Opening May 2027. Rides run 11 AM to 6 PM, Thursday through Sunday, Alaska time. Inquire now to secure your spot.')
+            break
 
 def patch_about(s):
     p = [x for x in s.main.find_all('p') if 'It dives, breaches, rolls, and launches' in x.get_text()][0]
@@ -147,7 +156,7 @@ def patch_reserve(s):
     h2 = find_text(sec, 'Get On The List', ('h2',))
     set_text(h2, 'Book Your Ride')
     intro = h2.find_next('p')
-    set_text(intro, "20-minute rides are $350 per passenger. Choose your level, pick an open time, sign the waiver and pay by card or Venmo to lock in your ride. Riders must be at least 9 years old; riders under 18 need a parent or guardian to sign the waiver. Rides begin when we open in May 2027.")
+    set_text(intro, "20-minute rides are $350 per passenger. Choose your level, pick an open time, sign the waiver and pay by card or Venmo to lock in your ride. Riders must be at least 9 years old; riders under 18 need a parent or guardian to sign the waiver. Rides run 11 AM to 6 PM, Thursday through Sunday, Alaska time. We open in May 2027.")
     grid = sec.find('div', class_='grid')
     right = grid.find('div', class_='lg:col-span-3')
     for c in list(right.children): c.extract()          # remove the inquiry form (it posted to GoDaddy's backend)
@@ -155,6 +164,8 @@ def patch_reserve(s):
     wrapper = grid.parent
     faq = frag('''<div class="mt-16 max-w-2xl" id="faq">
   <h2 class="font-heading text-2xl font-bold text-foreground uppercase tracking-wide mb-4">FAQ</h2>
+  <h3 class="font-heading text-lg font-bold text-foreground uppercase tracking-wide">Hours and days</h3>
+  <p class="text-muted-foreground leading-relaxed mt-2 mb-6">Rides run 11 AM to 6 PM, Thursday through Sunday, Alaska time. The last 20-minute ride starts at 5:30 PM so it finishes by 6 PM. We open in May 2027.</p>
   <h3 class="font-heading text-lg font-bold text-foreground uppercase tracking-wide">Cancellations and refunds</h3>
   <p class="text-muted-foreground leading-relaxed mt-2">Cancel any time for a refund of your payment minus a $30 cancellation fee. If BlackFin cancels your ride for any reason, including weather or water conditions, you\'ll receive a full refund.</p>
 </div>''')
@@ -164,6 +175,13 @@ def patch_reserve(s):
     wrapper.append(faq)
 
 PATCHES = {'home': patch_home, 'experience': patch_experience, 'about': patch_about, 'reserve': patch_reserve}
+
+OPENING_HOURS_SPEC = [{
+    '@type': 'OpeningHoursSpecification',
+    'dayOfWeek': ['Thursday', 'Friday', 'Saturday', 'Sunday'],
+    'opens': '11:00',
+    'closes': '18:00',
+}]
 
 HOST_RE = re.compile(r'https?://(?:www\.)?(?:blackfinalaska|blackfinpetersburg)\.com(?::\d+)?')
 
@@ -203,6 +221,8 @@ def attach_facebook_metadata(head):
                 if FACEBOOK_URL not in sa:
                     sa.append(FACEBOOK_URL)
                 node['sameAs'] = sa
+                if not node.get('openingHoursSpecification'):
+                    node['openingHoursSpecification'] = OPENING_HOURS_SPEC
                 changed = True
                 added = True
 
@@ -221,11 +241,12 @@ def attach_facebook_metadata(head):
     if not added:
         org = {
             '@context': 'https://schema.org',
-            '@type': 'Organization',
+            '@type': ['Organization', 'LocalBusiness'],
             '@id': CANONICAL_ORIGIN + '/#organization',
             'name': 'BlackFin',
             'url': CANONICAL_ORIGIN + '/',
             'sameAs': [FACEBOOK_URL],
+            'openingHoursSpecification': OPENING_HOURS_SPEC,
         }
         head.append(frag('<script type="application/ld+json">' + json.dumps(org, ensure_ascii=False, separators=(',', ':')) + '</script>'))
     if not head.find('meta', attrs={'property': 'og:see_also'}):
